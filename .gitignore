@@ -1,0 +1,14 @@
+# Virtual environment
+venv/
+
+# Secrets
+.env
+
+# Database (local data shouldn't be in Git)
+db.sqlite3
+
+# IDEs & OS files
+.idea/
+.vscode/
+__pycache__/
+*.pyc

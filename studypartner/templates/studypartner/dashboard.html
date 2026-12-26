@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduBuddy — AI Study Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Hidden CSRF token helper -->
+  {% csrf_token %}
+
+  <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold text-indigo-400">EduBuddy v2</h1>
+        <p class="text-xs text-slate-400">AI-Powered Personal Study Assistant</p>
+      </div>
+      <div class="text-sm text-slate-300">
+        Logged in as <span class="font-semibold text-white">{{ request.user.username }}</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- 1. AI Study Planner -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col gap-4">
+      <h2 class="text-lg font-semibold text-indigo-300">1. AI Study Planner</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <input id="plan-subject" type="text" placeholder="Subject (e.g. DSA)"
+          class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+        <input id="plan-topic" type="text" placeholder="Topic (e.g. Graphs BFS/DFS)"
+          class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+        <input id="plan-minutes" type="number" min="10" value="60" placeholder="Minutes/day"
+          class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <button onclick="generatePlan()"
+        class="bg-indigo-600 hover:bg-indigo-500 transition rounded-lg py-2 text-sm font-medium">
+        Generate Study Plan
+      </button>
+      <pre id="plan-output"
+        class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-xs text-slate-300 whitespace-pre-wrap max-h-64 overflow-y-auto">Your personalized study plan will appear here.</pre>
+    </section>
+
+    <!-- 2. Focus Timer & Smart Break Reminders -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col gap-4">
+      <h2 class="text-lg font-semibold text-emerald-300">2. Focus Timer & Break Reminders</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <input id="timer-subject" type="text" placeholder="Subject (e.g. Operating Systems)"
+          class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        <input id="timer-duration" type="number" min="1" value="25" placeholder="Minutes"
+          class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div class="text-5xl font-mono text-center py-4 tracking-widest text-white" id="timer-display">25:00</div>
+      <div class="flex gap-3">
+        <button onclick="startTimer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 rounded-lg py-2 text-sm font-medium">Start</button>
+        <button onclick="pauseTimer()" class="flex-1 bg-slate-700 hover:bg-slate-600 rounded-lg py-2 text-sm font-medium">Pause</button>
+        <button onclick="completeSession()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 rounded-lg py-2 text-sm font-medium">Log Session</button>
+      </div>
+      <p id="timer-status" class="text-xs text-slate-400 text-center">Smart break alert triggers automatically when the session finishes.</p>
+    </section>
+
+    <!-- 3. Quick AI Quiz & Instant Grading -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col gap-4">
+      <h2 class="text-lg font-semibold text-amber-300">3. Quick AI Quiz</h2>
+      <div class="flex gap-3">
+        <input id="quiz-topic" type="text" placeholder="Quiz topic (e.g. Python Decorators)"
+          class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
+        <button onclick="generateQuiz()"
+          class="bg-amber-600 hover:bg-amber-500 px-4 rounded-lg py-2 text-sm font-medium">
+          Generate 5 MCQs
+        </button>
+      </div>
+      <div id="quiz-container" class="space-y-4 max-h-72 overflow-y-auto pr-1 text-sm text-slate-300">
+        Enter a topic and click Generate to start a quiz.
+      </div>
+      <button id="quiz-submit-btn" onclick="submitQuiz()"
+        class="hidden bg-emerald-600 hover:bg-emerald-500 rounded-lg py-2 text-sm font-medium">
+        Submit & Grade Quiz
+      </button>
+      <div id="quiz-result" class="text-sm font-medium"></div>
+    </section>
+
+    <!-- 4. Progress Analytics -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col gap-4">
+      <h2 class="text-lg font-semibold text-sky-300">4. Progress Analytics</h2>
+      <div class="grid grid-cols-1 gap-4">
+        <div>
+          <p class="text-xs text-slate-400 mb-1">Study Minutes by Subject</p>
+          <canvas id="sessionsChart" height="120"></canvas>
+        </div>
+        <div>
+          <p class="text-xs text-slate-400 mb-1">Recent Quiz Scores (%)</p>
+          <canvas id="quizChart" height="120"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bonus: Live Q&A Assistant -->
+    <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col gap-3">
+      <h2 class="text-lg font-semibold text-violet-300">Ask EduBuddy (Live Q&A)</h2>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input id="ask-context" type="text" placeholder="Active topic (optional)"
+          class="sm:w-1/3 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-violet-500" />
+        <input id="ask-question" type="text" placeholder="Ask a doubt about your topic..."
+          class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-violet-500" />
+        <button onclick="askAssistant()"
+          class="bg-violet-600 hover:bg-violet-500 px-5 rounded-lg py-2 text-sm font-medium">
+          Ask
+        </button>
+      </div>
+      <div id="ask-output" class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-sm text-slate-300">
+        Ask any question to get a concise explanation grounded in your current topic.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    async function postJSON(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrftoken,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    // 1. AI Study Planner
+    async function generatePlan() {
+      const out = document.getElementById('plan-output');
+      out.textContent = 'Generating personalized study plan...';
+      try {
+        const data = await postJSON('/api/plan/', {
+          subject: document.getElementById('plan-subject').value,
+          goal_topic: document.getElementById('plan-topic').value,
+          daily_minutes: document.getElementById('plan-minutes').value,
+        });
+        out.textContent = data.ai_plan_text;
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // 2. Focus Timer
+    let timerInterval = null;
+    let remainingSeconds = 25 * 60;
+    let breaksTaken = 0;
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const s = String(remainingSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      const mins = parseInt(document.getElementById('timer-duration').value || '25', 10);
+      if (remainingSeconds <= 0) remainingSeconds = mins * 60;
+      document.getElementById('timer-status').textContent = 'Focus mode active...';
+      timerInterval = setInterval(() => {
+        remainingSeconds--;
+        updateTimerDisplay();
+        if (remainingSeconds <= 0) {
+          pauseTimer();
+          breaksTaken++;
+          alert('Time is up! Take a 5-minute break.');
+          completeSession();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      document.getElementById('timer-status').textContent = 'Paused.';
+    }
+
+    async function completeSession() {
+      pauseTimer();
+      const subject = document.getElementById('timer-subject').value.trim() || 'General Study';
+      const duration = parseInt(document.getElementById('timer-duration').value || '25', 10);
+      try {
+        await postJSON('/api/sessions/', {
+          subject,
+          duration_minutes: duration,
+          breaks_taken: breaksTaken,
+        });
+        document.getElementById('timer-status').textContent = `Logged ${duration} min for "${subject}"!`;
+        remainingSeconds = duration * 60;
+        updateTimerDisplay();
+        loadAnalytics();
+      } catch (err) {
+        document.getElementById('timer-status').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // 3. Quiz
+    let currentQuestions = [];
+
+    async function generateQuiz() {
+      const container = document.getElementById('quiz-container');
+      const submitBtn = document.getElementById('quiz-submit-btn');
+      const result = document.getElementById('quiz-result');
+      result.textContent = '';
+      submitBtn.classList.add('hidden');
+      container.textContent = 'Generating 5 MCQs...';
+
+      try {
+        const data = await postJSON('/api/quiz/', {
+          topic: document.getElementById('quiz-topic').value,
+        });
+        currentQuestions = data.questions;
+        container.innerHTML = data.questions.map((q) => `
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+            <p class="font-medium text-white mb-2">${q.index + 1}. ${q.question}</p>
+            <div class="space-y-1">
+              ${q.options.map((opt, i) => `
+                <label class="flex items-center gap-2 cursor-pointer text-xs">
+                  <input type="radio" name="q-${q.index}" value="${i}" class="accent-amber-500" />
+                  <span>${opt}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div id="feedback-${q.index}" class="text-xs mt-2"></div>
+          </div>
+        `).join('');
+        submitBtn.classList.remove('hidden');
+      } catch (err) {
+        container.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function submitQuiz() {
+      const answers = currentQuestions.map((q) => {
+        const checked = document.querySelector(`input[name="q-${q.index}"]:checked`);
+        return checked ? parseInt(checked.value, 10) : -1;
+      });
+      try {
+        const data = await postJSON('/api/quiz/submit/', { answers });
+        document.getElementById('quiz-result').textContent =
+          `Score: ${data.score} / ${data.total_questions}`;
+        data.feedback.forEach((f) => {
+          const el = document.getElementById(`feedback-${f.index}`);
+          el.className = f.is_correct ? 'text-xs mt-2 text-emerald-400' : 'text-xs mt-2 text-rose-400';
+          el.textContent = (f.is_correct ? 'Correct! ' : 'Incorrect. ') + f.explanation;
+        });
+        loadAnalytics();
+      } catch (err) {
+        document.getElementById('quiz-result').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // 4. Analytics (Chart.js)
+    let sessionsChartObj = null;
+    let quizChartObj = null;
+
+    async function loadAnalytics() {
+      const res = await fetch('/api/analytics/');
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const sCtx = document.getElementById('sessionsChart').getContext('2d');
+      if (sessionsChartObj) sessionsChartObj.destroy();
+      sessionsChartObj = new Chart(sCtx, {
+        type: 'bar',
+        data: {
+          labels: data.sessions.map((s) => s.subject),
+          datasets: [{
+            label: 'Minutes',
+            data: data.sessions.map((s) => s.total_minutes),
+            backgroundColor: '#38bdf8',
+          }],
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } },
+      });
+
+      const qCtx = document.getElementById('quizChart').getContext('2d');
+      if (quizChartObj) quizChartObj.destroy();
+      quizChartObj = new Chart(qCtx, {
+        type: 'line',
+        data: {
+          labels: data.quizzes.map((q) => q.topic),
+          datasets: [{
+            label: 'Score (%)',
+            data: data.quizzes.map((q) => q.percent),
+            borderColor: '#f59e0b',
+            tension: 0.3,
+          }],
+        },
+        options: {
+          responsive: true,
+          scales: { y: { min: 0, max: 100 } },
+          plugins: { legend: { display: false } },
+        },
+      });
+    }
+
+    // 5. Live Q&A
+    async function askAssistant() {
+      const out = document.getElementById('ask-output');
+      out.textContent = 'Thinking...';
+      try {
+        const data = await postJSON('/api/ask/', {
+          context: document.getElementById('ask-context').value,
+          question: document.getElementById('ask-question').value,
+        });
+        out.textContent = data.answer;
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    loadAnalytics();
+  </script>
+</body>
+</html>
