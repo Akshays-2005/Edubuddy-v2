@@ -23,7 +23,7 @@ def generate_study_plan(subject: str, goal_topic: str, daily_minutes: int) -> st
     - Keep the formatting clean and easy to scan with headings and bullet points.
     """
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     )
     return response.text
@@ -44,7 +44,7 @@ def generate_quiz(topic: str, num_questions: int = 5) -> list:
     ]
     """
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json"
@@ -63,7 +63,7 @@ def ask_study_assistant(context: str, question: str) -> str:
     Answer clearly in 2-5 short sentences or bullet points.
     """
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     )
     return response.text
