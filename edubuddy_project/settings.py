@@ -20,6 +20,8 @@ load_dotenv(BASE_DIR / '.env')
 
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 
+LOGIN_URL = 'register'
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/

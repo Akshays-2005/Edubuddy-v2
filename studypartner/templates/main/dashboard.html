@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduBuddy — Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    {% csrf_token %}
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">eduBuddy</div>
+        <ul>
+            <li><a href="{% url 'dashboard' %}">🏠 Home</a></li>
+            <li><a href="{% url 'sm' %}">📚 Study Material</a></li>
+            <li><a href="{% url 'qa' %}">💬 Q&A</a></li>
+            <li><a href="{% url 'quiz' %}">📝 Quiz</a></li>
+            <li><a href="{% url 'profile' %}">🧑‍💻 Profile</a></li>
+            <li><a href="{% url 'logout' %}">🚪 Logout</a></li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <h1>Dashboard Overview</h1>
+        <p>Welcome back, {{ request.user.first_name|default:request.user.username }}. Manage your study sessions and track progress.</p>
+
+        <!-- Timers & Task Setter -->
+        <div class="dashboard-container">
+            <!-- Reminder Timer -->
+            <div class="box">
+                <h2>⏰ Set a Reminder Time</h2>
+                <input type="time" id="timeInput">
+                <button onclick="setReminderTime()" class="btn">Set Time</button>
+                <p style="margin-top: 10px;" id="countdown">No time set yet.</p>
+            </div>
+
+            <!-- Countdown Timer (auto-logs to /api/sessions/) -->
+            <div class="box">
+                <h2>⏳ Focus Session Timer</h2>
+                <input type="text" id="sessionSubject" placeholder="Subject (e.g. Computer Networks)">
+                <input type="number" id="minutesInput" placeholder="Enter minutes" min="1" value="25">
+                <button onclick="startCountdownTimer()" class="btn">Start Timer</button>
+                <button onclick="logStudySession()" class="btn" style="background-color: #34495e;">Log Session Now</button>
+                <p style="margin-top: 10px;" id="minuteCountdown">No timer set.</p>
+            </div>
+
+            <!-- Task Setter -->
+            <div class="task-container">
+                <h2>📋 Task Setter</h2>
+                <input type="text" id="taskInput" placeholder="Enter a task">
+                <button onclick="addTask()" class="btn">Add Task</button>
+                <ul id="taskList"></ul>
+            </div>
+        </div>
+
+        <!-- Start Study Session (Eye Exercise Break Flow) -->
+        <div class="study-section">
+            <button onclick="startStudyTimer()" class="btn study-btn">Start Smart Break Cycle</button>
+            <p style="margin-top: 10px;" id="timer">⏳ Cycle: Not Started</p>
+        </div>
+
+        <!-- v2 Progress Analytics Charts -->
+        <div class="dashboard-container" style="margin-top: 30px;">
+            <div class="box" style="width: 48%; min-width: 320px;">
+                <h2>📊 Study Minutes by Subject</h2>
+                <canvas id="sessionsChart" height="160"></canvas>
+            </div>
+            <div class="box" style="width: 48%; min-width: 320px;">
+                <h2>📈 Recent Quiz Scores (%)</h2>
+                <canvas id="quizChart" height="160"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Eye Exercise Popup -->
+    <div id="exercisePopup" style="display: none;">
+        <h3 id="exerciseTitle">Eye Exercise</h3>
+        <p id="exerciseInstruction"></p>
+        <img id="exerciseGif" src="" alt="Exercise GIF">
+        <button id="nextBtn" onclick="nextInstruction()">Next</button>
+    </div>
+
+    <script src="{% static 'js/dashboard.js' %}"></script>
+    <audio id="alarmSound" src="https://www.myinstants.com/media/sounds/beep.mp3"></audio>
+</body>
+</html>

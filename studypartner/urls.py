@@ -2,7 +2,19 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('', views.dashboard, name='dashboard'),
+    # Pages & Auth
+    path('', views.home, name='home'),
+    path('register/', views.register_view, name='register'),
+    path('login/', views.do_login, name='doLogin'),
+    path('logout/', views.logout_view, name='logout'),
+    path('dashboard/', views.dashboard, name='dashboard'),
+    path('sm/', views.sm_page, name='sm'),
+    path('qa/', views.qa_page, name='qa'),
+    path('quiz/', views.quiz_page, name='quiz'),
+    path('profile/', views.profile_page, name='profile'),
+    path('profile/update/', views.profile_update, name='profile_update'),
+
+    # REST API Endpoints
     path('api/plan/', views.api_create_plan, name='api_create_plan'),
     path('api/sessions/', views.api_log_session, name='api_log_session'),
     path('api/quiz/', views.api_generate_quiz, name='api_generate_quiz'),

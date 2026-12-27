@@ -11,11 +11,15 @@ from .services.gemini_service import (
 )
 from django.shortcuts import render
 from django.db.models import Sum
+from django.shortcuts import render, redirect
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.contrib import messages
 
 
 def _parse_json(request):
     try:
-        return json.loads(request.body.decode('utf-8'))
+        return json.loads(request.body.decode("utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError):
         return None
 
@@ -25,15 +29,15 @@ def _parse_json(request):
 def api_create_plan(request):
     data = _parse_json(request)
     if not data:
-        return JsonResponse({'error': 'Invalid JSON payload'}, status=400)
+        return JsonResponse({"error": "Invalid JSON payload"}, status=400)
 
-    subject = (data.get('subject') or '').strip()
-    goal_topic = (data.get('goal_topic') or '').strip()
-    daily_minutes = data.get('daily_minutes')
+    subject = (data.get("subject") or "").strip()
+    goal_topic = (data.get("goal_topic") or "").strip()
+    daily_minutes = data.get("daily_minutes")
 
     if not subject or not goal_topic or not daily_minutes:
         return JsonResponse(
-            {'error': 'subject, goal_topic, and daily_minutes are required'},
+            {"error": "subject, goal_topic, and daily_minutes are required"},
             status=400,
         )
 
@@ -42,12 +46,14 @@ def api_create_plan(request):
         if daily_minutes <= 0:
             raise ValueError
     except ValueError:
-        return JsonResponse({'error': 'daily_minutes must be a positive integer'}, status=400)
+        return JsonResponse(
+            {"error": "daily_minutes must be a positive integer"}, status=400
+        )
 
     try:
         ai_plan_text = generate_study_plan(subject, goal_topic, daily_minutes)
     except Exception as e:
-        return JsonResponse({'error': f'AI service error: {str(e)}'}, status=502)
+        return JsonResponse({"error": f"AI service error: {str(e)}"}, status=502)
 
     plan = StudyPlan.objects.create(
         user=request.user,
@@ -57,14 +63,17 @@ def api_create_plan(request):
         ai_plan_text=ai_plan_text,
     )
 
-    return JsonResponse({
-        'id': plan.id,
-        'subject': plan.subject,
-        'goal_topic': plan.goal_topic,
-        'daily_minutes': plan.daily_minutes,
-        'ai_plan_text': plan.ai_plan_text,
-        'created_at': plan.created_at.isoformat(),
-    }, status=201)
+    return JsonResponse(
+        {
+            "id": plan.id,
+            "subject": plan.subject,
+            "goal_topic": plan.goal_topic,
+            "daily_minutes": plan.daily_minutes,
+            "ai_plan_text": plan.ai_plan_text,
+            "created_at": plan.created_at.isoformat(),
+        },
+        status=201,
+    )
 
 
 @require_POST
@@ -72,15 +81,15 @@ def api_create_plan(request):
 def api_log_session(request):
     data = _parse_json(request)
     if not data:
-        return JsonResponse({'error': 'Invalid JSON payload'}, status=400)
+        return JsonResponse({"error": "Invalid JSON payload"}, status=400)
 
-    subject = (data.get('subject') or '').strip()
-    duration_minutes = data.get('duration_minutes')
-    breaks_taken = data.get('breaks_taken', 0)
+    subject = (data.get("subject") or "").strip()
+    duration_minutes = data.get("duration_minutes")
+    breaks_taken = data.get("breaks_taken", 0)
 
     if not subject or duration_minutes is None:
         return JsonResponse(
-            {'error': 'subject and duration_minutes are required'},
+            {"error": "subject and duration_minutes are required"},
             status=400,
         )
 
@@ -91,7 +100,7 @@ def api_log_session(request):
             raise ValueError
     except ValueError:
         return JsonResponse(
-            {'error': 'duration_minutes must be > 0 and breaks_taken >= 0'},
+            {"error": "duration_minutes must be > 0 and breaks_taken >= 0"},
             status=400,
         )
 
@@ -102,13 +111,16 @@ def api_log_session(request):
         breaks_taken=breaks_taken,
     )
 
-    return JsonResponse({
-        'id': session.id,
-        'subject': session.subject,
-        'duration_minutes': session.duration_minutes,
-        'breaks_taken': session.breaks_taken,
-        'completed_at': session.completed_at.isoformat(),
-    }, status=201)
+    return JsonResponse(
+        {
+            "id": session.id,
+            "subject": session.subject,
+            "duration_minutes": session.duration_minutes,
+            "breaks_taken": session.breaks_taken,
+            "completed_at": session.completed_at.isoformat(),
+        },
+        status=201,
+    )
 
 
 @require_POST
@@ -116,30 +128,42 @@ def api_log_session(request):
 def api_generate_quiz(request):
     data = _parse_json(request)
     if not data:
-        return JsonResponse({'error': 'Invalid JSON payload'}, status=400)
+        return JsonResponse({"error": "Invalid JSON payload"}, status=400)
 
-    topic = (data.get('topic') or '').strip()
+    topic = (data.get("topic") or "").strip()
     if not topic:
-        return JsonResponse({'error': 'topic is required'}, status=400)
+        return JsonResponse({"error": "topic is required"}, status=400)
+
+    num_questions = data.get("num_questions", 5)
+    print("DEBUG num_questions received:", repr(num_questions), "| full payload:", data)
 
     try:
-        questions = generate_quiz(topic, num_questions=5)
+        num_questions = int(num_questions)
+        if num_questions < 1 or num_questions > 20:
+            raise ValueError
+    except (ValueError, TypeError):
+        return JsonResponse(
+            {"error": "num_questions must be between 1 and 20"}, status=400
+        )
+
+    try:
+        questions = generate_quiz(topic, num_questions=num_questions)
     except Exception as e:
-        return JsonResponse({'error': f'AI service error: {str(e)}'}, status=502)
+        return JsonResponse({"error": f"AI service error: {str(e)}"}, status=502)
 
     # Save full quiz (including answers) in server-side session for honest grading
-    request.session['active_quiz'] = {
-        'topic': topic,
-        'questions': questions,
+    request.session["active_quiz"] = {
+        "topic": topic,
+        "questions": questions,
     }
 
     # Strip answers before sending to frontend
     public_questions = [
-        {'index': idx, 'question': q['question'], 'options': q['options']}
+        {"index": idx, "question": q["question"], "options": q["options"]}
         for idx, q in enumerate(questions)
     ]
 
-    return JsonResponse({'topic': topic, 'questions': public_questions})
+    return JsonResponse({"topic": topic, "questions": public_questions})
 
 
 @require_POST
@@ -147,50 +171,58 @@ def api_generate_quiz(request):
 def api_submit_quiz(request):
     data = _parse_json(request)
     if not data:
-        return JsonResponse({'error': 'Invalid JSON payload'}, status=400)
+        return JsonResponse({"error": "Invalid JSON payload"}, status=400)
 
-    active_quiz = request.session.get('active_quiz')
+    active_quiz = request.session.get("active_quiz")
     if not active_quiz:
-        return JsonResponse({'error': 'No active quiz found. Generate a quiz first.'}, status=404)
+        return JsonResponse(
+            {"error": "No active quiz found. Generate a quiz first."}, status=404
+        )
 
-    answers = data.get('answers')  # list of selected indices, e.g. [0, 2, 1, 3, 0]
-    questions = active_quiz['questions']
+    answers = data.get("answers")  # list of selected indices, e.g. [0, 2, 1, 3, 0]
+    questions = active_quiz["questions"]
     if not isinstance(answers, list) or len(answers) != len(questions):
-        return JsonResponse({'error': 'answers must match the number of questions'}, status=400)
+        return JsonResponse(
+            {"error": "answers must match the number of questions"}, status=400
+        )
 
     score = 0
     feedback = []
     for idx, q in enumerate(questions):
         selected = answers[idx]
-        correct = q['correct_index']
-        is_correct = (selected == correct)
+        correct = q["correct_index"]
+        is_correct = selected == correct
         if is_correct:
             score += 1
-        feedback.append({
-            'index': idx,
-            'selected': selected,
-            'correct_index': correct,
-            'is_correct': is_correct,
-            'explanation': q.get('explanation', ''),
-        })
+        feedback.append(
+            {
+                "index": idx,
+                "selected": selected,
+                "correct_index": correct,
+                "is_correct": is_correct,
+                "explanation": q.get("explanation", ""),
+            }
+        )
 
     attempt = QuizAttempt.objects.create(
         user=request.user,
-        topic=active_quiz['topic'],
+        topic=active_quiz["topic"],
         score=score,
         total_questions=len(questions),
     )
 
     # Clear active quiz so it can't be resubmitted
-    del request.session['active_quiz']
+    del request.session["active_quiz"]
 
-    return JsonResponse({
-        'attempt_id': attempt.id,
-        'topic': attempt.topic,
-        'score': score,
-        'total_questions': len(questions),
-        'feedback': feedback,
-    })
+    return JsonResponse(
+        {
+            "attempt_id": attempt.id,
+            "topic": attempt.topic,
+            "score": score,
+            "total_questions": len(questions),
+            "feedback": feedback,
+        }
+    )
 
 
 @require_POST
@@ -198,24 +230,24 @@ def api_submit_quiz(request):
 def api_ask_assistant(request):
     data = _parse_json(request)
     if not data:
-        return JsonResponse({'error': 'Invalid JSON payload'}, status=400)
+        return JsonResponse({"error": "Invalid JSON payload"}, status=400)
 
-    question = (data.get('question') or '').strip()
-    context = (data.get('context') or '').strip()
+    question = (data.get("question") or "").strip()
+    context = (data.get("context") or "").strip()
     if not question:
-        return JsonResponse({'error': 'question is required'}, status=400)
+        return JsonResponse({"error": "question is required"}, status=400)
 
     try:
         answer = ask_study_assistant(context, question)
     except Exception as e:
-        return JsonResponse({'error': f'AI service error: {str(e)}'}, status=502)
+        return JsonResponse({"error": f"AI service error: {str(e)}"}, status=502)
 
-    return JsonResponse({'answer': answer})
+    return JsonResponse({"answer": answer})
 
 
 @login_required
 def dashboard(request):
-    return render(request, 'studypartner/dashboard.html')
+    return render(request, "studypartner/dashboard.html")
 
 
 @login_required
@@ -223,24 +255,139 @@ def api_analytics(request):
     # Aggregate study minutes per subject using Django ORM
     sessions = (
         StudySession.objects.filter(user=request.user)
-        .values('subject')
-        .annotate(total_minutes=Sum('duration_minutes'))
-        .order_by('-total_minutes')
+        .values("subject")
+        .annotate(total_minutes=Sum("duration_minutes"))
+        .order_by("-total_minutes")
     )
-    quizzes = (
-        QuizAttempt.objects.filter(user=request.user)
-        .order_by('-attempted_at')[:7]
+    quizzes = QuizAttempt.objects.filter(user=request.user).order_by("-attempted_at")[
+        :7
+    ]
+
+    return JsonResponse(
+        {
+            "sessions": list(sessions),
+            "quizzes": [
+                {
+                    "topic": q.topic,
+                    "score": q.score,
+                    "total": q.total_questions,
+                    "percent": (
+                        round((q.score / q.total_questions) * 100)
+                        if q.total_questions
+                        else 0
+                    ),
+                }
+                for q in reversed(quizzes)
+            ],
+        }
     )
 
-    return JsonResponse({
-        'sessions': list(sessions),
-        'quizzes': [
-            {
-                'topic': q.topic,
-                'score': q.score,
-                'total': q.total_questions,
-                'percent': round((q.score / q.total_questions) * 100) if q.total_questions else 0,
-            }
-            for q in reversed(quizzes)
-        ],
-    })
+
+def home(request):
+    return render(request, "main/index.html")
+
+
+def register_view(request):
+    if request.method == "POST":
+        name = (request.POST.get("name") or "").strip()
+        email = (request.POST.get("email") or "").strip().lower()
+        password = request.POST.get("password") or ""
+        if not email or not password:
+            messages.error(request, "Email and password are required.")
+            return redirect("register")
+        if User.objects.filter(username=email).exists():
+            messages.warning(request, "An account with this email already exists.")
+            return redirect("register")
+        user = User.objects.create_user(
+            username=email, email=email, password=password, first_name=name
+        )
+        login(request, user)
+        return redirect("dashboard")
+    return render(request, "registration/register.html")
+
+
+def do_login(request):
+    if request.method == "POST":
+        email = (request.POST.get("email") or "").strip().lower()
+        password = request.POST.get("password") or ""
+        user = authenticate(request, username=email, password=password)
+        if user is not None:
+            login(request, user)
+            return redirect("dashboard")
+        messages.error(request, "Invalid email or password.")
+        return redirect("register")
+    return render(request, "registration/login.html")
+
+
+def logout_view(request):
+    logout(request)
+    return redirect("home")
+
+
+@login_required
+def dashboard(request):
+    return render(request, "main/dashboard.html")
+
+
+@login_required
+def qa_page(request):
+    return render(request, "dashItems/qa.html")
+
+
+@login_required
+def quiz_page(request):
+    return render(request, "dashItems/quiz.html")
+
+
+@login_required
+def sm_page(request):
+    return render(request, "dashItems/sm.html")
+
+
+@login_required
+def profile_page(request):
+    total_minutes = (
+        StudySession.objects.filter(user=request.user).aggregate(
+            total=Sum("duration_minutes")
+        )["total"]
+        or 0
+    )
+    quizzes = QuizAttempt.objects.filter(user=request.user)
+    quiz_count = quizzes.count()
+    avg_score = (
+        round(
+            sum(
+                (q.score / q.total_questions) * 100
+                for q in quizzes
+                if q.total_questions
+            )
+            / quiz_count
+        )
+        if quiz_count > 0
+        else 0
+    )
+    return render(
+        request,
+        "main/profile.html",
+        {
+            "total_minutes": total_minutes,
+            "quiz_count": quiz_count,
+            "avg_score": avg_score,
+        },
+    )
+
+
+@login_required
+def profile_update(request):
+    if request.method == "POST":
+        user = request.user
+        user.first_name = (request.POST.get("first_name") or "").strip()
+        user.last_name = (request.POST.get("last_name") or "").strip()
+        new_password = request.POST.get("password") or ""
+        if new_password:
+            user.set_password(new_password)
+        user.save()
+        if new_password:
+            login(request, user)
+        messages.success(request, "Profile updated successfully!")
+    return redirect("profile")
