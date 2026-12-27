@@ -6,7 +6,7 @@
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Chart.js](https://img.shields.io/badge/Charts-Chart.js-FF6384?style=flat-square&logo=chartdotjs&logoColor=white)
 
-A full-stack AI study companion built with **Django**, **SQLite**, and the **Google GenAI SDK (`gemini-3.5-flash-lite`)**. Originally conceived during the JSS Navotthana 24-Hour Hackathon and rebuilt from scratch as **v2** to feature a clean modular architecture, secure server-side AI integration, honest quiz grading, and real-time progress analytics.
+A full-stack AI study companion designed and built end-to-end by **Akshay S** using **Django**, **SQLite**, and the **Google GenAI SDK (`gemini-3.5-flash-lite`)**. Engineered as a clean, modular personal project (**v2**) featuring secure server-side AI integration, honest quiz grading, and real-time progress analytics.
 
 ---
 
@@ -151,8 +151,7 @@ All models link to Django's built-in `User` model via `ForeignKey` with `on_dele
    Open **`[http://127.0.0.1:8000/](http://127.0.0.1:8000/)`** in your browser.
 ---
 
-## Team
+## Author
 
-- **Bhuvan A** — Backend Developer
-- **Sushanth Rai** — AI Developer
-- **Akshay S** — Full-Stack / Frontend Developer
+- **Akshay S** — Full-Stack Developer ([GitHub](https://github.com/Akshays-2005) · [Portfolio](https://akshay-portfolio-react.netlify.app/))
+
