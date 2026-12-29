@@ -1,52 +1,108 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     {% load static %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduBuddy — Dashboard</title>
-    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <title>eduBuddy — Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
     {% csrf_token %}
 
     <!-- Sidebar -->
     <div class="sidebar">
-        <div class="logo">eduBuddy</div>
+        <a href="{% url 'dashboard' %}" class="logo"><span>edu</span>Buddy</a>
         <ul>
-            <li><a href="{% url 'dashboard' %}">🏠 Home</a></li>
+            <li><a href="{% url 'dashboard' %}" class="active">🏠 Home</a></li>
             <li><a href="{% url 'sm' %}">📚 Study Material</a></li>
             <li><a href="{% url 'qa' %}">💬 Q&A</a></li>
             <li><a href="{% url 'quiz' %}">📝 Quiz</a></li>
             <li><a href="{% url 'profile' %}">🧑‍💻 Profile</a></li>
-            <li><a href="{% url 'logout' %}">🚪 Logout</a></li>
+            <li class="logout-item"><a href="{% url 'logout' %}">🚪 Logout</a></li>
         </ul>
     </div>
 
     <!-- Main Content -->
     <div class="main-content">
-        <h1>Dashboard Overview</h1>
-        <p>Welcome back, {{ request.user.first_name|default:request.user.username }}. Manage your study sessions and track progress.</p>
+        <div class="page-header">
+            <h1>Dashboard Overview</h1>
+            <p>Welcome back, {{ request.user.first_name|default:request.user.username }}. Manage your study sessions and
+                track progress.</p>
+        </div>
+
+        <!-- Closed-Loop Mastery & Streak Card -->
+        <div class="card" style="margin-bottom: 24px;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+                <h2 style="margin-bottom: 0;">🎯 Recommended Review (Weakest Topics)</h2>
+                <span
+                    style="background: #e0f2fe; color: #0369a1; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px;">
+                    🔥 {{ streak }} Day Streak
+                </span>
+            </div>
+
+            {% if weak_topics %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+                {% for item in weak_topics %}
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <strong style="font-size: 15px; color: #0f172a;">{{ item.topic }}</strong>
+                        <span
+                            class="{% if item.mastery < 50 %}mastery-low{% elif item.mastery < 75 %}mastery-mid{% else %}mastery-high{% endif %}"
+                            style="font-size: 13px; font-weight: 700;">
+                            {{ item.mastery }}% Mastery
+                        </span>
+                    </div>
+                    <p style="font-size: 12.5px; color: #64748b; margin-bottom: 12px;">
+                        {{ item.attempts }} quiz{{ item.attempts|pluralize:"zes" }} · Last tried
+                        {% if item.days_ago == 0 %}today{% else %}{{ item.days_ago }}d ago{% endif %}
+                    </p>
+
+                    <div class="btn-group">
+                        <a href="{% url 'sm' %}?topic={{ item.topic|urlencode }}" class="btn btn-secondary"
+                            style="padding: 7px 12px; font-size: 12.5px; text-decoration: none;">Quick Review</a>
+                        <a href="{% url 'quiz' %}?review={{ item.latest_attempt_id }}&topic={{ item.topic|urlencode }}"
+                            class="btn" style="padding: 7px 12px; font-size: 12.5px; text-decoration: none;">Review
+                            Answers</a>
+                        <a href="{% url 'quiz' %}?retake={{ item.latest_attempt_id }}&topic={{ item.topic|urlencode }}"
+                            class="btn btn-secondary"
+                            style="padding: 7px 12px; font-size: 12.5px; text-decoration: none;">Retake Quiz</a>
+                    </div>
+
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="font-size: 14px; color: #64748b;">Complete your first quiz to unlock personalized weak-topic
+                recommendations and mastery tracking.</p>
+            {% endif %}
+        </div>
 
         <!-- Timers & Task Setter -->
-        <div class="dashboard-container">
+        <div class="grid-3">
             <!-- Reminder Timer -->
             <div class="box">
                 <h2>⏰ Set a Reminder Time</h2>
                 <input type="time" id="timeInput">
                 <button onclick="setReminderTime()" class="btn">Set Time</button>
-                <p style="margin-top: 10px;" id="countdown">No time set yet.</p>
+                <p style="margin-top: 12px; font-size: 13.5px; color: #64748b;" id="countdown">No time set yet.</p>
             </div>
 
-            <!-- Countdown Timer (auto-logs to /api/sessions/) -->
+            <!-- Countdown Timer -->
             <div class="box">
                 <h2>⏳ Focus Session Timer</h2>
                 <input type="text" id="sessionSubject" placeholder="Subject (e.g. Computer Networks)">
                 <input type="number" id="minutesInput" placeholder="Enter minutes" min="1" value="25">
-                <button onclick="startCountdownTimer()" class="btn">Start Timer</button>
-                <button onclick="logStudySession()" class="btn" style="background-color: #34495e;">Log Session Now</button>
-                <p style="margin-top: 10px;" id="minuteCountdown">No timer set.</p>
+                <div class="btn-group">
+                    <button onclick="startCountdownTimer()" class="btn">Start Timer</button>
+                    <button onclick="logStudySession()" class="btn btn-secondary">Log Session</button>
+                </div>
+                <p style="margin-top: 12px; font-size: 13.5px; color: #64748b;" id="minuteCountdown">No timer set.</p>
             </div>
 
             <!-- Task Setter -->
@@ -58,19 +114,22 @@
             </div>
         </div>
 
-        <!-- Start Study Session (Eye Exercise Break Flow) -->
-        <div class="study-section">
-            <button onclick="startStudyTimer()" class="btn study-btn">Start Smart Break Cycle</button>
-            <p style="margin-top: 10px;" id="timer">⏳ Cycle: Not Started</p>
+        <!-- Smart Break Cycle Banner -->
+        <div class="study-banner">
+            <div>
+                <h2 style="font-size: 18px; margin-bottom: 4px;">Smart Break & Eye-Exercise Cycle</h2>
+                <p id="timer">⏳ Cycle: Not Started</p>
+            </div>
+            <button onclick="startStudyTimer()" class="btn">Start Smart Break Cycle</button>
         </div>
 
-        <!-- v2 Progress Analytics Charts -->
-        <div class="dashboard-container" style="margin-top: 30px;">
-            <div class="box" style="width: 48%; min-width: 320px;">
+        <!-- Analytics Charts -->
+        <div class="grid-2">
+            <div class="box">
                 <h2>📊 Study Minutes by Subject</h2>
                 <canvas id="sessionsChart" height="160"></canvas>
             </div>
-            <div class="box" style="width: 48%; min-width: 320px;">
+            <div class="box">
                 <h2>📈 Recent Quiz Scores (%)</h2>
                 <canvas id="quizChart" height="160"></canvas>
             </div>
@@ -82,10 +141,11 @@
         <h3 id="exerciseTitle">Eye Exercise</h3>
         <p id="exerciseInstruction"></p>
         <img id="exerciseGif" src="" alt="Exercise GIF">
-        <button id="nextBtn" onclick="nextInstruction()">Next</button>
+        <button id="nextBtn" class="btn" onclick="nextInstruction()">Next</button>
     </div>
 
     <script src="{% static 'js/dashboard.js' %}"></script>
     <audio id="alarmSound" src="https://www.myinstants.com/media/sounds/beep.mp3"></audio>
 </body>
+
 </html>

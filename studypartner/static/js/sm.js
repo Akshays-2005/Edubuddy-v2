@@ -45,12 +45,14 @@ document.getElementById("downloadBtn").addEventListener("click", () => {
 });
 
 
-document.getElementById("generateBtn").addEventListener("click", async () => {
+async function generateStudyMaterial() {
     const topic = document.getElementById("topicInput").value.trim();
+    const mode = document.getElementById("materialMode")?.value || "notes";
     const outputSection = document.getElementById("outputSection");
     const studyContent = document.getElementById("studyContent");
     const loadingMessage = document.getElementById("loadingMessage");
     const downloadBtn = document.getElementById("downloadBtn");
+    const savedBadge = document.getElementById("savedBadge");
 
     if (!topic) {
         alert("Please enter a topic!");
@@ -61,6 +63,7 @@ document.getElementById("generateBtn").addEventListener("click", async () => {
     outputSection.style.display = "none";
     studyContent.innerHTML = "";
     downloadBtn.style.display = "none";
+    if (savedBadge) savedBadge.style.display = "none";
 
     try {
         const res = await fetch("/api/plan/", {
@@ -69,7 +72,7 @@ document.getElementById("generateBtn").addEventListener("click", async () => {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrftoken,
             },
-            body: JSON.stringify({ subject: topic, goal_topic: topic, daily_minutes: 30 }),
+            body: JSON.stringify({ subject: topic, goal_topic: topic, daily_minutes: 30, mode }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed to generate material");
@@ -86,4 +89,37 @@ document.getElementById("generateBtn").addEventListener("click", async () => {
     } finally {
         loadingMessage.style.display = "none";
     }
-});
+}
+
+document.getElementById("generateBtn").addEventListener("click", generateStudyMaterial);
+
+// Auto-load saved notes on "Quick Review" link from dashboard
+const smUrlTopic = new URLSearchParams(window.location.search).get("topic");
+if (smUrlTopic) {
+    const topicInput = document.getElementById("topicInput");
+    if (topicInput) topicInput.value = smUrlTopic;
+
+    (async () => {
+        try {
+            const res = await fetch(`/api/plan/latest/?topic=${encodeURIComponent(smUrlTopic)}`);
+            const data = await res.json();
+            if (data.found) {
+                const studyContent = document.getElementById("studyContent");
+                const outputSection = document.getElementById("outputSection");
+                const downloadBtn = document.getElementById("downloadBtn");
+                const savedBadge = document.getElementById("savedBadge");
+                const modeSelect = document.getElementById("materialMode");
+                if (modeSelect && data.mode) modeSelect.value = data.mode;
+                studyContent.innerHTML = typeof marked !== "undefined"
+                    ? marked.parse(data.ai_plan_text)
+                    : data.ai_plan_text;
+                outputSection.style.display = "block";
+                downloadBtn.style.display = "inline-block";
+                if (savedBadge) savedBadge.style.display = "inline-block";
+            }
+        } catch (err) {
+            console.error("Could not load saved notes:", err);
+        }
+    })();
+}
+

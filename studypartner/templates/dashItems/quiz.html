@@ -1,44 +1,54 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     {% load static %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Quiz Generator</title>
-    <link rel="stylesheet" href="{% static 'css/quiz.css' %}">
+    <title>eduBuddy — AI Quiz Generator</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
+
 <body>
     {% csrf_token %}
+
     <!-- Sidebar -->
     <div class="sidebar">
-        <div class="logo">My Dashboard</div>
+        <a href="{% url 'dashboard' %}" class="logo"><span>edu</span>Buddy</a>
         <ul>
             <li><a href="{% url 'dashboard' %}">🏠 Home</a></li>
             <li><a href="{% url 'sm' %}">📚 Study Material</a></li>
             <li><a href="{% url 'qa' %}">💬 Q&A</a></li>
-            <li><a href="{% url 'quiz' %}">📝 Quiz</a></li>
+            <li><a href="{% url 'quiz' %}" class="active">📝 Quiz</a></li>
             <li><a href="{% url 'profile' %}">🧑‍💻 Profile</a></li>
-            <li><a href="{% url 'logout' %}">📊 Logout</a></li>
+            <li class="logout-item"><a href="{% url 'logout' %}">🚪 Logout</a></li>
         </ul>
     </div>
-    <div class="quiz-container">
-        <h1>🎯 AI Quiz Generator</h1>
 
-        <!-- Input Text for Quiz Generation -->
-        <textarea style="align-content: center;" id="quizTopic" placeholder="Enter topic or content to generate quiz..." ></textarea>
-        
-        <!-- New input field for number of questions -->
-        <input type="number" id="numQuestions" placeholder="Enter number of questions" min="1" max="50" >
+    <div class="main-content">
+        <div class="page-header">
+            <h1>AI Quiz Generator</h1>
+            <p>Practice with custom-length MCQs (1–20 questions), server-side grading, and instant explanations.</p>
+        </div>
 
-        <button id="generateQuizBtn">Generate Quiz</button>
+        <div class="card">
+            <div id="generatorControls">
+                <textarea id="quizTopic"
+                    placeholder="Enter topic or content to generate quiz...">{{ prefill_topic }}</textarea>
+                <div class="input-row">
+                    <input type="number" id="numQuestions" placeholder="Number of questions (1–20)" min="1" max="20"
+                        value="5">
+                    <button id="generateQuizBtn" class="btn">Generate Quiz</button>
+                </div>
+            </div>
 
-        <!-- Display Quiz -->
-        <div id="quizSection" class="quiz-section" style="display: none;"></div>
+            <div id="quizResult" class="result" style="display: none; margin-top: 0; margin-bottom: 18px;"></div>
+            <div id="quizSection" class="quiz-section" style="display: none; margin-top: 0;"></div>
+        </div>
 
-        <!-- Display Score -->
-        <div id="quizResult" class="result" style="display: none;"></div>
     </div>
 
     <script src="{% static 'js/quiz.js' %}"></script>
 </body>
+
 </html>

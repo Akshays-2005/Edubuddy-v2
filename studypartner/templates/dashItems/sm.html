@@ -1,60 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     {% load static %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduBuddy - AI Study Assistant</title>
-    <link rel="stylesheet" href="{% static 'css/sm.css' %}">
-
-    <!-- ✅ Load Marked.js (Markdown Parser) *BEFORE* script.js -->
+    <title>eduBuddy — Study Material</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
-
-    <!-- ✅ Load KaTeX (For LaTeX Math Equations) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.4/katex.min.css">
 </head>
+
 <body>
     {% csrf_token %}
+
     <!-- Sidebar -->
     <div class="sidebar">
-        <div class="logo">My Dashboard</div>
+        <a href="{% url 'dashboard' %}" class="logo"><span>edu</span>Buddy</a>
         <ul>
             <li><a href="{% url 'dashboard' %}">🏠 Home</a></li>
-            <li><a href="{% url 'sm' %}">📚 Study Material</a></li>
+            <li><a href="{% url 'sm' %}" class="active">📚 Study Material</a></li>
             <li><a href="{% url 'qa' %}">💬 Q&A</a></li>
             <li><a href="{% url 'quiz' %}">📝 Quiz</a></li>
             <li><a href="{% url 'profile' %}">🧑‍💻 Profile</a></li>
-            <li><a href="{% url 'logout' %}">📊 Logout</a></li>
+            <li class="logout-item"><a href="{% url 'logout' %}">🚪 Logout</a></li>
         </ul>
     </div>
 
-    <div class="container">
-        <h1>AI-Powered Learning Material Generator 📚</h1>
-
-        <div class="input-section">
-            <input type="text" id="topicInput" placeholder="Enter study topic (e.g., Machine Learning)">
-            <button id="generateBtn">Generate Materials</button>
+    <div class="main-content">
+        <div class="page-header">
+            <h1>Study Material Generator</h1>
+            <p>Generate structured study plans and clean downloadable PDF notes powered by Gemini AI.</p>
         </div>
 
-        <p id="loadingMessage" style="display: none;">⏳ Generating materials, please wait...</p>
+        <div class="card">
+            <div style="display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
+                <select id="materialMode"
+                    style="padding: 10px 14px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #f8fafc; font-size: 14px; color: #0f172a;">
+                    <option value="notes" selected>📄 Study Notes (Actual Material)</option>
+                    <option value="plan">📅 Study Plan (Day-by-Day Roadmap)</option>
+                </select>
+                <span id="savedBadge"
+                    style="display: none; align-self: center; font-size: 12.5px; font-weight: 600; color: #0369a1; background: #e0f2fe; padding: 5px 12px; border-radius: 999px;">Loaded
+                    from saved notes</span>
+            </div>
+            <div class="input-row">
+                <input type="text" id="topicInput" placeholder="Enter study topic (e.g., Machine Learning)"
+                    value="{{ prefill_topic }}">
+                <button id="generateBtn" class="btn">Generate Materials</button>
+            </div>
+            <p id="loadingMessage" style="display: none;">⏳ Generating materials, please wait...</p>
+        </div>
 
-        <div class="output-section" id="outputSection" style="display: none;">
-            <h2>Generated Study Material</h2>
+
+        <div class="card" id="outputSection" style="display: none; margin-top: 24px;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                <h2 style="margin-bottom: 0;">Generated Study Material</h2>
+                <button id="downloadBtn" class="btn btn-secondary" style="display: none;">📥 Download PDF</button>
+            </div>
             <div id="studyContent"></div>
-            <!-- Download PDF Button (Initially Hidden) -->
-<button id="downloadBtn" class="btn download-btn" style="display: none;">📥 Download Study Material PDF</button>
-
         </div>
     </div>
 
-    <!-- ✅ Load KaTeX JavaScript -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.4/katex.min.js"></script>
-    <!-- ✅ Load jsPDF Library for PDF Generation -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-
-    <!-- ✅ Load script.js AFTER Marked.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="{% static 'js/sm.js' %}"></script>
-
 </body>
+
 </html>

@@ -110,3 +110,103 @@ document.getElementById("quizTopic").addEventListener("keypress", (e) => {
         generateQuiz();
     }
 });
+
+function displayReviewQuiz(data) {
+    const quizContainer = document.getElementById("quizSection");
+    const resultBox = document.getElementById("quizResult");
+    quizContainer.style.display = "block";
+    quizContainer.innerHTML = "";
+
+    resultBox.style.display = "block";
+    resultBox.innerHTML = `📝 Reviewing attempt from ${data.attempted_at} — Score: ${data.score} / ${data.total_questions}`;
+
+    data.questions.forEach((q) => {
+        const block = document.createElement("div");
+        block.classList.add("question-card");
+
+        const optionsHTML = q.options.map((opt, i) => {
+            const isCorrectOpt = i === q.correct_index;
+            const isSelected = i === q.selected;
+            let bg = "#ffffff";
+            let border = "#e2e8f0";
+            let tag = "";
+            if (isCorrectOpt) {
+                bg = "#dcfce7";
+                border = "#22c55e";
+                tag = " ✅ Correct Answer";
+            } else if (isSelected && !isCorrectOpt) {
+                bg = "#fee2e2";
+                border = "#ef4444";
+                tag = " ❌ Your Answer";
+            }
+            return `<div style="padding: 9px 12px; margin-top: 6px; border-radius: 8px; border: 1px solid ${border}; background: ${bg}; font-size: 14px;">
+                ${opt}${tag}
+            </div>`;
+        }).join("");
+
+        block.innerHTML = `
+            <h3 style="margin-bottom: 8px; font-size: 15px;">${q.index + 1}. ${q.question}</h3>
+            ${optionsHTML}
+            <p style="margin-top: 10px; font-size: 13.5px; color: #334155;"><strong>Explanation:</strong> ${q.explanation}</p>
+        `;
+        quizContainer.appendChild(block);
+    });
+
+    const retakeBtn = document.createElement("button");
+    retakeBtn.classList.add("btn");
+    retakeBtn.style.marginTop = "16px";
+    retakeBtn.innerText = "🔁 Retake This Exact Quiz";
+    retakeBtn.addEventListener("click", () => {
+        window.location.href = `/quiz/?retake=${data.attempt_id}&topic=${encodeURIComponent(data.topic)}`;
+    });
+    quizContainer.appendChild(retakeBtn);
+}
+
+const urlParams = new URLSearchParams(window.location.search);
+const reviewId = urlParams.get("review");
+const retakeId = urlParams.get("retake");
+const quizUrlTopic = urlParams.get("topic");
+
+if (quizUrlTopic) {
+    const quizTopic = document.getElementById("quizTopic");
+    if (quizTopic) quizTopic.value = quizUrlTopic;
+}
+
+if (reviewId) {
+    const genControls = document.getElementById("generatorControls");
+    if (genControls) genControls.style.display = "none";
+
+    fetch(`/api/quiz/attempt/${reviewId}/?mode=review`)
+        .then((r) => r.json())
+        .then((data) => {
+            if (data.error) throw new Error(data.error);
+            displayReviewQuiz(data);
+        })
+        .catch((err) => {
+            const quizSection = document.getElementById("quizSection");
+            quizSection.style.display = "block";
+            quizSection.innerHTML = `Could not load review: ${err.message}`;
+        });
+} else if (retakeId) {
+    const genControls = document.getElementById("generatorControls");
+    if (genControls) genControls.style.display = "none";
+
+    fetch(`/api/quiz/attempt/${retakeId}/?mode=retake`)
+        .then((r) => r.json())
+        .then((data) => {
+            if (data.error) throw new Error(data.error);
+            currentQuestions = data.questions;
+            const quizSection = document.getElementById("quizSection");
+            const quizResult = document.getElementById("quizResult");
+            quizResult.style.display = "block";
+            quizResult.innerHTML = `🔁 Retaking your previous quiz (Last score: ${data.previous_score} / ${data.total_questions})`;
+            quizSection.style.display = "block";
+            displayQuiz(currentQuestions);
+        })
+        .catch((err) => {
+            const quizSection = document.getElementById("quizSection");
+            quizSection.style.display = "block";
+            quizSection.innerHTML = `Could not load retake quiz: ${err.message}`;
+        });
+}
+
