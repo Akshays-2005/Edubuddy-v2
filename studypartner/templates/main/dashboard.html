@@ -64,7 +64,7 @@
                     </p>
 
                     <div class="btn-group">
-                        <a href="{% url 'sm' %}?topic={{ item.topic|urlencode }}" class="btn btn-secondary"
+                        <a href="{% url 'sm' %}?topic={{ item.topic|urlencode }}&mode=plan" class="btn btn-secondary"
                             style="padding: 7px 12px; font-size: 12.5px; text-decoration: none;">Quick Review</a>
                         <a href="{% url 'quiz' %}?review={{ item.latest_attempt_id }}&topic={{ item.topic|urlencode }}"
                             class="btn" style="padding: 7px 12px; font-size: 12.5px; text-decoration: none;">Review

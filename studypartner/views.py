@@ -505,10 +505,21 @@ def logout_view(request):
 def qa_page(request):
     return render(request, "dashItems/qa.html")
 
-
 @login_required
 def quiz_page(request):
-    return render(request, "dashItems/quiz.html")
+    prefill_topic = (request.GET.get("topic") or "").strip()
+
+    recent_attempts = list(
+        QuizAttempt.objects.filter(user=request.user).order_by("-attempted_at")[:10]
+    )
+    for a in recent_attempts:
+        a.percent = round((a.score / a.total_questions) * 100) if a.total_questions else 0
+        a.has_saved_questions = bool(a.questions_json)
+
+    return render(request, "dashItems/quiz.html", {
+        "prefill_topic": prefill_topic,
+        "recent_attempts": recent_attempts,
+    })
 
 
 @login_required
@@ -563,27 +574,3 @@ def profile_update(request):
             login(request, user)
         messages.success(request, "Profile updated successfully!")
     return redirect("profile")
-
-
-@login_required
-def quiz_page(request):
-    prefill_topic = (request.GET.get("topic") or "").strip()
-    return render(
-        request,
-        "dashItems/quiz.html",
-        {
-            "prefill_topic": prefill_topic,
-        },
-    )
-
-
-@login_required
-def sm_page(request):
-    prefill_topic = (request.GET.get("topic") or "").strip()
-    return render(
-        request,
-        "dashItems/sm.html",
-        {
-            "prefill_topic": prefill_topic,
-        },
-    )

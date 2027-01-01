@@ -175,6 +175,9 @@ if (quizUrlTopic) {
 if (reviewId) {
     const genControls = document.getElementById("generatorControls");
     if (genControls) genControls.style.display = "none";
+    const historyCard = document.getElementById("quizHistoryCard");
+    if (historyCard) historyCard.style.display = "none";
+
 
     fetch(`/api/quiz/attempt/${reviewId}/?mode=review`)
         .then((r) => r.json())
